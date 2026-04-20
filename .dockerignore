@@ -1,0 +1,13 @@
+# This file exists to keep Docker build context small.
+.git
+.idea
+.pytest_cache
+.ruff_cache
+__pycache__
+*.pyc
+.env
+models
+tmp
+frontend_demo/node_modules
+
+# Junior note: large local model files should be mounted, not copied into builds.

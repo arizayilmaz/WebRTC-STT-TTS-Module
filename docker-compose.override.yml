@@ -1,0 +1,15 @@
+# This file exists for local development conveniences.
+services:
+  app:
+    volumes:
+      - ./src:/app/src
+    environment:
+        LOG_LEVEL: INFO
+        VAD_MODE: 2
+        VAD_MIN_RMS: 900
+        SPEECH_START_MIN_MS: 120
+        SILENCE_TIMEOUT_MS: 5000
+        NO_SPEECH_INPUT_TIMEOUT_MS: 5000
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+# Junior note: override keeps dev reload separate from the production-ish compose file.

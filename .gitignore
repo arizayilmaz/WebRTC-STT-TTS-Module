@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# IDE/editor metadata
+.idea/
+.vscode/
+
+# Frontend dependencies and local build caches
+frontend_demo/node_modules/
+frontend_demo/.vite/
+
+# Runtime/model artifacts
+models/
+tmp/
+*.onnx
+*.bin
+*.wav
+
+# OS files
+.DS_Store
+Thumbs.db

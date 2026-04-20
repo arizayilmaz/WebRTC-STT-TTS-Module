@@ -1,0 +1,82 @@
+# This file exists to run the full local stack with one command.
+services:
+  models-init:
+    image: curlimages/curl:8.10.1
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        mkdir -p /models/whisper /models/piper /tmp/voice-assistant
+        if [ ! -s /models/whisper/ggml-small.bin ]; then
+          curl -L --fail --retry 5 --retry-delay 2 \
+            -o /models/whisper/ggml-small.bin \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin
+        fi
+        if [ ! -s /models/piper/tr_TR-dfki-medium.onnx ]; then
+          curl -L --fail --retry 5 --retry-delay 2 \
+            -o /models/piper/tr_TR-dfki-medium.onnx \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx
+        fi
+        if [ ! -s /models/piper/tr_TR-dfki-medium.onnx.json ]; then
+          curl -L --fail --retry 5 --retry-delay 2 \
+            -o /models/piper/tr_TR-dfki-medium.onnx.json \
+            https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx.json
+        fi
+        chmod -R a+rX /models/whisper /models/piper
+        chmod 777 /tmp/voice-assistant
+        ls -lh /models/whisper /models/piper
+    volumes:
+      - whisper-models:/models/whisper
+      - piper-models:/models/piper
+      - app-temp:/tmp/voice-assistant
+    restart: "no"
+
+  app:
+    build:
+      context: .
+    env_file:
+      - .env.example
+      - path: .env
+        required: false
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      MOCK_STT: "false"
+      MOCK_TTS: "false"
+      WHISPER_MODEL_PATH: /models/whisper/ggml-small.bin
+      WHISPER_LANGUAGE: tr
+      PIPER_MODEL_PATH: /models/piper/tr_TR-dfki-medium.onnx
+      PIPER_CONFIG_PATH: /models/piper/tr_TR-dfki-medium.onnx.json
+    ports:
+      - "8000:8000"
+    volumes:
+      - whisper-models:/models/whisper
+      - piper-models:/models/piper
+      - app-temp:/tmp/voice-assistant
+    depends_on:
+      models-init:
+        condition: service_completed_successfully
+      ollama:
+        condition: service_started
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+volumes:
+  ollama-data:
+  whisper-models:
+  piper-models:
+  app-temp:
+
+# Junior note: coturn is intentionally not enabled in dev; add it for NAT-heavy production networks.
